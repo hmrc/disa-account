@@ -30,5 +30,5 @@ addCommandAlias("prePrChecks", ";scalafmtCheckAll;scalafmtSbtCheck")
 
 addCommandAlias(
   "precommit",
-  ";scalafmtAll;Test / scalafmtAll;it / Test / scalafmtAll;coverage;test;it/test;coverageReport"
+  ";scalafmtAll;it / scalafmtAll;scalafmtSbt;coverage;coverageDeleteMeasurements;Test / test;coverageReport;it / Test / test;coverageReport"
 )

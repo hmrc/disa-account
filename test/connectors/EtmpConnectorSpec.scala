@@ -17,9 +17,9 @@
 package uk.gov.hmrc.disaaccount.connectors
 
 import org.mockito.ArgumentMatchers.any
-import org.mockito.Mockito.{verify, when}
+import org.mockito.Mockito.*
 import org.scalatest.matchers.must.Matchers.mustBe
-import play.api.http.Status.{NOT_FOUND, OK}
+import play.api.http.Status.*
 import play.api.libs.json.Json
 import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
 import uk.gov.hmrc.disaaccount.models.registrationDetails.{RegistrationDetails, UpdateRegistrationDetailsRequest}
@@ -116,6 +116,19 @@ class EtmpConnectorSpec extends UnitSpecBase {
       connector.updateRegistrationDetails(testZref, details).futureValue mustBe Right(())
 
       verify(mockRequestBuilder).withBody(Json.toJson(details))
+    }
+
+    "retry a transient ETMP failure with the same update" in new TestSetup {
+      val details     = UpdateRegistrationDetailsRequest(organisationEmailVerified = Some(false))
+      val unavailable = UpstreamErrorResponse("ETMP is unavailable", SERVICE_UNAVAILABLE)
+      when(mockHttpClient.put(registrationUrl)).thenReturn(mockRequestBuilder)
+      when(mockRequestBuilder.withBody(Json.toJson(details))).thenReturn(mockRequestBuilder)
+      when(mockRequestBuilder.execute[Either[UpstreamErrorResponse, HttpResponse]](any(), any()))
+        .thenReturn(Future.successful(Left(unavailable)), Future.successful(Right(HttpResponse(OK))))
+
+      connector.updateRegistrationDetails(testZref, details).futureValue mustBe Right(())
+
+      verify(mockRequestBuilder, times(2)).withBody(Json.toJson(details))
     }
 
     "return Left when ETMP cannot find the registration" in new TestSetup {

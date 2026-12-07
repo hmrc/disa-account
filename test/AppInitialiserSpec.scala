@@ -15,9 +15,16 @@
  */
 
 import org.apache.pekko.Done
+import org.mockito.ArgumentMatchers.{any, eq as eqTo}
+import org.mockito.Mockito.{verify, when}
 import play.api.Logger
+import play.api.inject.bind
+import play.api.inject.guice.GuiceApplicationBuilder
+import play.api.test.Helpers.{OK, running}
 import uk.gov.hmrc.disaaccount.AppInitialiser
 import uk.gov.hmrc.disaaccount.config.*
+import uk.gov.hmrc.http.*
+import uk.gov.hmrc.http.client.HttpClientV2
 import uk.gov.hmrc.play.bootstrap.tools.LogCapturing
 import utils.UnitSpecBase
 
@@ -33,6 +40,30 @@ class AppInitialiserSpec extends UnitSpecBase with LogCapturing {
       inject[InternalAuthTokenInitialiser]           shouldBe a[NoOpInternalAuthTokenInitialiser]
       inject[AppInitialiser].initialised.futureValue shouldBe Done
     }
+
+    "check the configured token eagerly when initialisation is enabled" in {
+      val token    = "startup-test-token"
+      val authPort = 18470
+      val tokenUrl = url"http://localhost:$authPort/test-only/token"
+      when(mockHttpClient.get(eqTo(tokenUrl))(any[HeaderCarrier])).thenReturn(mockRequestBuilder)
+      when(mockRequestBuilder.setHeader("Authorization" -> token)).thenReturn(mockRequestBuilder)
+      when(mockRequestBuilder.execute[HttpResponse](any(), any())).thenReturn(Future.successful(HttpResponse(OK)))
+
+      val startupApp = GuiceApplicationBuilder()
+        .configure(
+          "create-internal-auth-token-on-start"      -> true,
+          "microservice.services.internal-auth.port" -> authPort,
+          "internal-auth.local-client-token"         -> token
+        )
+        .overrides(bind[HttpClientV2].toInstance(mockHttpClient))
+        .build()
+
+      running(startupApp) {
+        verify(mockHttpClient).get(eqTo(tokenUrl))(any[HeaderCarrier])
+        verify(mockRequestBuilder).setHeader("Authorization" -> token)
+      }
+    }
+
     "log successful initialisation" in
       withCaptureOfLoggingFrom(Logger(classOf[AppInitialiser])) { events =>
         new AppInitialiser(initialiser(Future.successful(Done))).initialised.futureValue shouldBe Done

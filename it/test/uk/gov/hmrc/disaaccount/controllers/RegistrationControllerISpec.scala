@@ -16,8 +16,10 @@
 
 package uk.gov.hmrc.disaaccount.controllers
 
-import play.api.http.Status._
+import com.github.tomakehurst.wiremock.client.WireMock.*
+import play.api.http.Status.*
 import play.api.libs.json.Json
+import play.api.libs.ws.JsonBodyWritables.writeableOf_JsValue
 import play.api.test.Helpers.await
 import uk.gov.hmrc.disaaccount.utils.IntegrationSpecBase
 import uk.gov.hmrc.disaaccount.utils.WiremockHelper.stubGet
@@ -75,6 +77,32 @@ class RegistrationControllerISpec extends IntegrationSpecBase {
       )
 
       result.status shouldBe UNAUTHORIZED
+    }
+  }
+
+  "PUT /disa-account/registration/:zref" should {
+    "forward explicitly empty selections and false flags to ETMP" in {
+      val updates = Json.obj(
+        "isaProducts"                 -> Json.arr("cashIsas"),
+        "innovativeFinancialProducts" -> Json.arr(),
+        "organisationEmailVerified"   -> false
+      )
+      stubAuth()
+      stubFor(put(urlEqualTo(etmpRegistrationUrl)).willReturn(ok()))
+
+      val result = await(
+        ws.url(s"http://localhost:$port/disa-account/registration/$testZref")
+          .withHttpHeaders(testHeaders*)
+          .put(updates)
+      )
+
+      result.status shouldBe OK
+      verify(
+        1,
+        putRequestedFor(urlEqualTo(etmpRegistrationUrl))
+          .withHeader("Content-Type", containing("application/json"))
+          .withRequestBody(equalToJson(Json.stringify(updates)))
+      )
     }
   }
 }

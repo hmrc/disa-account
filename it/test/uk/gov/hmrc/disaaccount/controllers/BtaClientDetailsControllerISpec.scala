@@ -30,22 +30,26 @@ import scala.concurrent.duration.*
 
 class BtaClientDetailsControllerISpec extends IntegrationSpecBase with LogCapturing {
   override def config: Map[String, Any] = super.config ++ Map("play.ws.timeout.request" -> "500ms")
-  private val token = "Bearer organisation-token"
-  private val etmpUrl = s"/etmp/registration/$testZref"
-  private val complete = Json.toJson(testJourneyData)
-  private val controllerLogger = Logger(classOf[ClientDetailsController])
-  private val organisationPredicate = """{"authorise":[{"affinityGroup":"Organisation"}],"retrieve":[]}"""
-  private val enrolmentPredicate =
+  private val token                     = "Bearer organisation-token"
+  private val etmpUrl                   = s"/etmp/registration/$testZref"
+  private val complete                  = Json.toJson(testJourneyData)
+  private val controllerLogger          = Logger(classOf[ClientDetailsController])
+  private val organisationPredicate     = """{"authorise":[{"affinityGroup":"Organisation"}],"retrieve":[]}"""
+  private val enrolmentPredicate        =
     s"""{"authorise":[{"enrolment":"$disaEnrolment","identifiers":[{"key":"$zReferenceIdentifier","value":"$testZref"}],"state":"Activated"}],"retrieve":[]}"""
 
   private def auth(predicate: String, failure: Option[String] = None, status: Int = OK): Unit = {
-    val response = failure.fold(aResponse().withStatus(status).withHeader("Content-Type", "application/json").withBody("{}")) { reason =>
-      aResponse().withStatus(UNAUTHORIZED).withHeader("WWW-Authenticate", s"""MDTP detail="$reason"""")
-    }
-    stubFor(post(urlEqualTo("/auth/authorise"))
-      .withHeader("Authorization", equalTo(token))
-      .withRequestBody(equalToJson(predicate))
-      .willReturn(response))
+    val response =
+      failure.fold(aResponse().withStatus(status).withHeader("Content-Type", "application/json").withBody("{}")) {
+        reason =>
+          aResponse().withStatus(UNAUTHORIZED).withHeader("WWW-Authenticate", s"""MDTP detail="$reason"""")
+      }
+    stubFor(
+      post(urlEqualTo("/auth/authorise"))
+        .withHeader("Authorization", equalTo(token))
+        .withRequestBody(equalToJson(predicate))
+        .willReturn(response)
+    )
   }
 
   private def authorised(): Unit = {
@@ -54,14 +58,20 @@ class BtaClientDetailsControllerISpec extends IntegrationSpecBase with LogCaptur
   }
 
   private def etmp(body: JsValue = complete, status: Int = OK): Unit =
-    stubFor(get(urlEqualTo(etmpUrl)).willReturn(aResponse().withStatus(status).withHeader("Content-Type", "application/json").withBody(Json.stringify(body))))
+    stubFor(
+      get(urlEqualTo(etmpUrl)).willReturn(
+        aResponse().withStatus(status).withHeader("Content-Type", "application/json").withBody(Json.stringify(body))
+      )
+    )
 
   private def request(reference: String = testZref, credentials: Option[String] = Some(token)) = {
-    val call = ws.url(s"http://localhost:$port/disa-account/client-details/business-tax-account/$reference").withRequestTimeout(10.seconds)
+    val call = ws
+      .url(s"http://localhost:$port/disa-account/client-details/business-tax-account/$reference")
+      .withRequestTimeout(10.seconds)
     await(credentials.fold(call)(value => call.withHttpHeaders("Authorization" -> value)).get())
   }
 
-  private def noEtmp(): Unit = verify(0, getRequestedFor(urlPathMatching("/etmp/.*")))
+  private def noEtmp(): Unit                       = verify(0, getRequestedFor(urlPathMatching("/etmp/.*")))
   private def error(code: String, message: String) = Json.obj("code" -> code, "message" -> message)
 
   "GET /disa-account/client-details/business-tax-account/:zReference" should {
@@ -70,9 +80,19 @@ class BtaClientDetailsControllerISpec extends IntegrationSpecBase with LogCaptur
       etmp()
       val response = request()
       response.status shouldBe OK
-      response.json shouldBe complete
-      verify(1, postRequestedFor(urlEqualTo("/auth/authorise")).withHeader("Authorization", equalTo(token)).withRequestBody(equalToJson(organisationPredicate)))
-      verify(1, postRequestedFor(urlEqualTo("/auth/authorise")).withHeader("Authorization", equalTo(token)).withRequestBody(equalToJson(enrolmentPredicate)))
+      response.json   shouldBe complete
+      verify(
+        1,
+        postRequestedFor(urlEqualTo("/auth/authorise"))
+          .withHeader("Authorization", equalTo(token))
+          .withRequestBody(equalToJson(organisationPredicate))
+      )
+      verify(
+        1,
+        postRequestedFor(urlEqualTo("/auth/authorise"))
+          .withHeader("Authorization", equalTo(token))
+          .withRequestBody(equalToJson(enrolmentPredicate))
+      )
       verify(0, postRequestedFor(urlEqualTo("/internal-auth/auth")))
       verify(1, getRequestedFor(urlEqualTo(etmpUrl)))
     }
@@ -80,7 +100,7 @@ class BtaClientDetailsControllerISpec extends IntegrationSpecBase with LogCaptur
     "return JSON 401 for missing bearer credentials without contacting Auth or ETMP" in {
       val response = request(credentials = None)
       response.status shouldBe UNAUTHORIZED
-      response.json shouldBe error(unauthorizedCode, unauthorizedMessage)
+      response.json   shouldBe error(unauthorizedCode, unauthorizedMessage)
       verify(0, postRequestedFor(urlEqualTo("/auth/authorise")))
       noEtmp()
     }
@@ -90,7 +110,7 @@ class BtaClientDetailsControllerISpec extends IntegrationSpecBase with LogCaptur
         auth(organisationPredicate, Some(reason))
         val response = request()
         response.status shouldBe UNAUTHORIZED
-        response.json shouldBe error(unauthorizedCode, unauthorizedMessage)
+        response.json   shouldBe error(unauthorizedCode, unauthorizedMessage)
         noEtmp()
       }
     }
@@ -99,7 +119,7 @@ class BtaClientDetailsControllerISpec extends IntegrationSpecBase with LogCaptur
       auth(organisationPredicate, Some("UnsupportedAffinityGroup"))
       val response = request("invalid")
       response.status shouldBe UNAUTHORIZED
-      response.json shouldBe error(userIsNotAnOrganisationCode, userIsNotAnOrganisationMessage)
+      response.json   shouldBe error(userIsNotAnOrganisationCode, userIsNotAnOrganisationMessage)
       verify(1, postRequestedFor(urlEqualTo("/auth/authorise")))
       noEtmp()
     }
@@ -109,7 +129,7 @@ class BtaClientDetailsControllerISpec extends IntegrationSpecBase with LogCaptur
         auth(organisationPredicate)
         val response = request(reference)
         response.status shouldBe BAD_REQUEST
-        response.json shouldBe error(invalidZReferenceFormatCode, invalidZReferenceFormatMessage)
+        response.json   shouldBe error(invalidZReferenceFormatCode, invalidZReferenceFormatMessage)
         verify(1, postRequestedFor(urlEqualTo("/auth/authorise")))
         noEtmp()
       }
@@ -120,7 +140,7 @@ class BtaClientDetailsControllerISpec extends IntegrationSpecBase with LogCaptur
       auth(enrolmentPredicate, Some("InsufficientEnrolments"))
       val response = request()
       response.status shouldBe FORBIDDEN
-      response.json shouldBe error(disaEnrolmentNotFoundCode, disaEnrolmentNotFoundMessage)
+      response.json   shouldBe error(disaEnrolmentNotFoundCode, disaEnrolmentNotFoundMessage)
       noEtmp()
     }
 
@@ -129,7 +149,7 @@ class BtaClientDetailsControllerISpec extends IntegrationSpecBase with LogCaptur
       auth(enrolmentPredicate, Some("BearerTokenExpired"))
       val response = request()
       response.status shouldBe UNAUTHORIZED
-      response.json shouldBe error(unauthorizedCode, unauthorizedMessage)
+      response.json   shouldBe error(unauthorizedCode, unauthorizedMessage)
       noEtmp()
     }
 
@@ -139,31 +159,43 @@ class BtaClientDetailsControllerISpec extends IntegrationSpecBase with LogCaptur
         auth(predicate, status = INTERNAL_SERVER_ERROR)
         val response = request()
         response.status shouldBe INTERNAL_SERVER_ERROR
-        response.json shouldBe error(internalServerErrorCode, internalServerErrorMessage)
+        response.json   shouldBe error(internalServerErrorCode, internalServerErrorMessage)
         noEtmp()
       }
     }
 
-    Seq(NOT_FOUND, SERVICE_UNAVAILABLE, INTERNAL_SERVER_ERROR, BAD_REQUEST, UNAUTHORIZED, FORBIDDEN).foreach { upstream =>
-      s"map ETMP status $upstream to the BTA error contract" in {
-        authorised()
-        etmp(status = upstream)
-        val response = request()
-        val (expectedStatus, code, message) = upstream match {
-          case NOT_FOUND => (NOT_FOUND, clientDetailsNotFoundCode, clientDetailsNotFoundMessage)
-          case SERVICE_UNAVAILABLE => (SERVICE_UNAVAILABLE, serviceUnavailableCode, serviceUnavailableMessage)
-          case _ => (INTERNAL_SERVER_ERROR, internalServerErrorCode, internalServerErrorMessage)
+    Seq(NOT_FOUND, SERVICE_UNAVAILABLE, INTERNAL_SERVER_ERROR, BAD_REQUEST, UNAUTHORIZED, FORBIDDEN).foreach {
+      upstream =>
+        s"map ETMP status $upstream to the BTA error contract" in {
+          authorised()
+          etmp(status = upstream)
+          val response                        = request()
+          val (expectedStatus, code, message) = upstream match {
+            case NOT_FOUND           => (NOT_FOUND, clientDetailsNotFoundCode, clientDetailsNotFoundMessage)
+            case SERVICE_UNAVAILABLE => (SERVICE_UNAVAILABLE, serviceUnavailableCode, serviceUnavailableMessage)
+            case _                   => (INTERNAL_SERVER_ERROR, internalServerErrorCode, internalServerErrorMessage)
+          }
+          response.status shouldBe expectedStatus
+          response.json shouldBe error(code, message)
+          verify(if (upstream >= 500) 4 else 1, getRequestedFor(urlEqualTo(etmpUrl)))
         }
-        response.status shouldBe expectedStatus
-        response.json shouldBe error(code, message)
-        verify(if (upstream >= 500) 4 else 1, getRequestedFor(urlEqualTo(etmpUrl)))
-      }
     }
 
     "return 200 when ETMP recovers from 503 on retry" in {
       authorised()
-      stubFor(get(urlEqualTo(etmpUrl)).inScenario("bta-retry").whenScenarioStateIs(STARTED).willSetStateTo("ready").willReturn(aResponse().withStatus(SERVICE_UNAVAILABLE)))
-      stubFor(get(urlEqualTo(etmpUrl)).inScenario("bta-retry").whenScenarioStateIs("ready").willReturn(okJson(Json.stringify(complete))))
+      stubFor(
+        get(urlEqualTo(etmpUrl))
+          .inScenario("bta-retry")
+          .whenScenarioStateIs(STARTED)
+          .willSetStateTo("ready")
+          .willReturn(aResponse().withStatus(SERVICE_UNAVAILABLE))
+      )
+      stubFor(
+        get(urlEqualTo(etmpUrl))
+          .inScenario("bta-retry")
+          .whenScenarioStateIs("ready")
+          .willReturn(okJson(Json.stringify(complete)))
+      )
       request().status shouldBe OK
       verify(2, getRequestedFor(urlEqualTo(etmpUrl)))
     }
@@ -172,19 +204,20 @@ class BtaClientDetailsControllerISpec extends IntegrationSpecBase with LogCaptur
       s"return JSON 500 for $failure without logging response data" in {
         authorised()
         val responseDefinition = failure match {
-          case "malformed-json" => okJson("private-invalid-json")
+          case "malformed-json"       => okJson("private-invalid-json")
           case "invalid-registration" => okJson("""{"private":"invalid-registration"}""")
-          case "connection-reset" => aResponse().withFault(com.github.tomakehurst.wiremock.http.Fault.CONNECTION_RESET_BY_PEER)
-          case "timeout" => okJson(Json.stringify(complete)).withFixedDelay(1500)
+          case "connection-reset"     =>
+            aResponse().withFault(com.github.tomakehurst.wiremock.http.Fault.CONNECTION_RESET_BY_PEER)
+          case "timeout"              => okJson(Json.stringify(complete)).withFixedDelay(1500)
         }
         stubFor(get(urlEqualTo(etmpUrl)).willReturn(responseDefinition))
         withCaptureOfLoggingFrom(controllerLogger) { events =>
           val response = request()
-          response.status shouldBe INTERNAL_SERVER_ERROR
-          response.json shouldBe error(internalServerErrorCode, internalServerErrorMessage)
+          response.status                                            shouldBe INTERNAL_SERVER_ERROR
+          response.json                                              shouldBe error(internalServerErrorCode, internalServerErrorMessage)
           events.exists(_.getMessage.contains("ETMP lookup failed")) shouldBe true
-          events.exists(_.getMessage.contains("private")) shouldBe false
-          events.exists(_.getMessage.contains(token)) shouldBe false
+          events.exists(_.getMessage.contains("private"))            shouldBe false
+          events.exists(_.getMessage.contains(token))                shouldBe false
         }
       }
     }

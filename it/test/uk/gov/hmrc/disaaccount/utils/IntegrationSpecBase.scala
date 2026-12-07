@@ -56,14 +56,14 @@ trait IntegrationSpecBase
 
   def config: Map[String, Any] =
     Map(
+      "auditing.enabled"                         -> "false",
       "create-internal-auth-token-on-start"      -> false,
+      "microservice.services.auth.host"          -> wiremockHost,
+      "microservice.services.auth.port"          -> wiremockPort,
       "microservice.services.internal-auth.host" -> wiremockHost,
       "microservice.services.internal-auth.port" -> wiremockPort,
-      "auditing.enabled"                         -> "false",
-      "microservice.services.auth.host"          -> wiremockHost,
-      "microservice.services.auth.port"          -> wiremockPort.toString,
       "microservice.services.etmp.host"          -> wiremockHost,
-      "microservice.services.etmp.port"          -> wiremockPort.toString,
+      "microservice.services.etmp.port"          -> wiremockPort,
       "http-verbs.retries.intervals"             -> Seq("1ms", "1ms", "1ms")
     )
 
