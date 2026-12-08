@@ -17,8 +17,7 @@
 package uk.gov.hmrc.disaaccount.controllers
 
 import com.github.tomakehurst.wiremock.client.WireMock.*
-import org.mongodb.scala.{ObservableFuture, SingleObservableFuture}
-import org.mongodb.scala.documentToUntypedDocument
+import org.mongodb.scala.*
 import org.mongodb.scala.model.*
 import play.api.Application
 import play.api.http.Status.*
@@ -186,7 +185,7 @@ class AgentPreferencesControllerISpec extends IntegrationSpecBase {
       stubDelegated()
       stubDelegated("Z5678", secondToken)
 
-      put().status shouldBe NO_CONTENT
+      put().status                                                                                   shouldBe NO_CONTENT
       await(repo.collection.find(Filters.equal(mongoIdField, sessionId)).headOption()).get.expiresAt shouldBe
         now.plus(90, ChronoUnit.MINUTES)
       val response = get(secondToken, Seq("X-Session-ID" -> sessionId))
@@ -294,7 +293,10 @@ class AgentPreferencesControllerISpec extends IntegrationSpecBase {
         stubAgent(failure = Some(reason))
         Seq(get(), put()).foreach { response =>
           response.status shouldBe FORBIDDEN
-          response.json   shouldBe Json.obj(errorCodeField -> userIsNotAnAgentCode, errorMessageField -> userIsNotAnAgentMessage)
+          response.json   shouldBe Json.obj(
+            errorCodeField    -> userIsNotAnAgentCode,
+            errorMessageField -> userIsNotAnAgentMessage
+          )
         }
         await(repo.collection.countDocuments().toFuture()) shouldBe 0L
       }

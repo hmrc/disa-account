@@ -54,7 +54,7 @@ class AgentPreferencesUnavailableMongoISpec extends IntegrationSpecBase {
         post(urlEqualTo("/auth/authorise"))
           .withHeader("Authorization", equalTo("Bearer agent-token"))
           .withRequestBody(containing("\"delegatedAuthRule\":\"disa-auth\""))
-           .willReturn(okJson("{}"))
+          .willReturn(okJson("{}"))
       )
 
       val endpoint = s"http://localhost:$port/disa-account/agents/preferences"

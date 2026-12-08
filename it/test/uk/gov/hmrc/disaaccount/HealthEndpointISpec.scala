@@ -16,6 +16,7 @@
 
 package uk.gov.hmrc.disaaccount
 
+import _root_.utils.InjectorSupport
 import org.scalatest.concurrent.{IntegrationPatience, ScalaFutures}
 import org.scalatest.matchers.should.Matchers
 import org.scalatest.wordspec.AnyWordSpec
@@ -33,9 +34,10 @@ class HealthEndpointISpec
     with Matchers
     with ScalaFutures
     with IntegrationPatience
-    with GuiceOneServerPerSuite:
+    with GuiceOneServerPerSuite
+    with InjectorSupport:
 
-  private val httpClient = app.injector.instanceOf[HttpClientV2]
+  private val httpClient = inject[HttpClientV2]
   private val baseUrl    = s"http://localhost:$port"
 
   override def fakeApplication(): Application =
