@@ -26,13 +26,15 @@ import uk.gov.hmrc.auth.core.*
 import uk.gov.hmrc.auth.core.retrieve.EmptyRetrieval
 import uk.gov.hmrc.disaaccount.controllers.actions.*
 import uk.gov.hmrc.disaaccount.utils.Constants.*
+import uk.gov.hmrc.disaaccount.validators.RegexZReferenceValidator
 import utils.UnitSpecBase
 
 import scala.concurrent.Future
 
 class AgentPreferencesSetActionSpec extends UnitSpecBase {
   private val action    = new AgentPreferencesSetActionImpl(
-    new AgentDelegatedEnrolmentAuthoriser(mockAuthConnector)
+    new AgentDelegatedEnrolmentAuthoriser(mockAuthConnector),
+    new RegexZReferenceValidator
   )
   private val predicate =
     Enrolment(disaEnrolment).withIdentifier(zReferenceIdentifier, testZref).withDelegatedAuthRule(delegatedAuthRule)
@@ -55,6 +57,17 @@ class AgentPreferencesSetActionSpec extends UnitSpecBase {
         .thenReturn(Future.successful(()))
 
       contentAsString(invoke()) shouldBe testZref
+    }
+
+    "check delegated access using a six-digit reference" in {
+      val reference = "Z123456"
+      val delegated = Enrolment(disaEnrolment)
+        .withIdentifier(zReferenceIdentifier, reference)
+        .withDelegatedAuthRule(delegatedAuthRule)
+      when(mockAuthConnector.authorise(eqTo(delegated), eqTo(EmptyRetrieval))(any, any))
+        .thenReturn(Future.successful(()))
+
+      contentAsString(invoke(Json.obj("zReference" -> reference))) shouldBe reference
     }
 
     "reject an invalid PUT body before checking delegated access" in {

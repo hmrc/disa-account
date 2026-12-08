@@ -22,6 +22,7 @@ import play.api.inject.{Binding, Module => AppModule}
 import java.time.Clock
 import uk.gov.hmrc.disaaccount.config.*
 import uk.gov.hmrc.disaaccount.controllers.actions.*
+import uk.gov.hmrc.disaaccount.validators.{RegexZReferenceValidator, ZReferenceValidator}
 
 class Module extends AppModule {
 
@@ -40,6 +41,7 @@ class Module extends AppModule {
       bind[AgentAuthAction].to[AgentAuthActionImpl],
       bind[AgentPreferencesGetAction].to[AgentPreferencesGetActionImpl],
       bind[AgentPreferencesSetAction].to[AgentPreferencesSetActionImpl],
+      bind[ZReferenceValidator].to[RegexZReferenceValidator],
       initialiser
     )
   }

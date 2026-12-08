@@ -30,6 +30,7 @@ import uk.gov.hmrc.disaaccount.controllers.AgentPreferencesController
 import uk.gov.hmrc.disaaccount.controllers.actions.*
 import uk.gov.hmrc.disaaccount.models.StoredAgentPreferences
 import uk.gov.hmrc.disaaccount.utils.Constants.*
+import uk.gov.hmrc.disaaccount.validators.RegexZReferenceValidator
 import utils.UnitSpecBase
 
 import java.time.*
@@ -47,7 +48,7 @@ class AgentPreferencesControllerSpec extends UnitSpecBase {
     service,
     new AgentAuthActionImpl(mockAuthConnector, inject[BodyParsers.Default]),
     new AgentPreferencesGetActionImpl(authoriser, service, Clock.fixed(now, ZoneOffset.UTC)),
-    new AgentPreferencesSetActionImpl(authoriser)
+    new AgentPreferencesSetActionImpl(authoriser, new RegexZReferenceValidator)
   )
 
   private val agentPredicate                   = AffinityGroup.Agent and Enrolment(agentEnrolment)

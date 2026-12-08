@@ -36,7 +36,8 @@ class ClientDetailsController @Inject() (
   cc: ControllerComponents,
   etmpConnector: EtmpConnector,
   auth: BackendAuthComponents,
-  btaAuth: BtaAuthAction
+  btaAuth: BtaAuthAction,
+  zReferenceValidator: ZReferenceValidator
 )(implicit ec: ExecutionContext)
     extends BackendController(cc)
     with Logging {
@@ -62,7 +63,7 @@ class ClientDetailsController @Inject() (
   }
 
   def get(zref: String): Action[AnyContent] = auth.authorizedAction(readPermission).async { implicit request =>
-    if (!ZReferenceValidator.isValid(zref))
+    if (!zReferenceValidator.isValid(zref))
       Future.successful(BadRequest(Json.obj(errorMessageField -> ClientDetailsErrors.invalidZRef)))
     else
       etmpConnector
@@ -99,7 +100,7 @@ class ClientDetailsController @Inject() (
 }
 
 private object ClientDetailsErrors {
-  val invalidZRef: String          = "Invalid Z-Ref: expected Z followed by four digits"
+  val invalidZRef: String          = "Invalid Z-Ref: expected Z followed by four or six digits"
   val clientNotFound: String       = "Client not found in ETMP"
   val missingClientDetails: String = "Required client details are missing"
   val lookupFailed: String         = "Error retrieving client details from ETMP"

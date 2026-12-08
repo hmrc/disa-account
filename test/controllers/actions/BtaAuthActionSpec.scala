@@ -28,13 +28,14 @@ import uk.gov.hmrc.auth.core.*
 import uk.gov.hmrc.auth.core.retrieve.EmptyRetrieval
 import uk.gov.hmrc.disaaccount.controllers.actions.BtaAuthAction
 import uk.gov.hmrc.disaaccount.utils.Constants.*
+import uk.gov.hmrc.disaaccount.validators.RegexZReferenceValidator
 import uk.gov.hmrc.http.HeaderCarrier
 import utils.UnitSpecBase
 
 import scala.concurrent.Future
 
 class BtaAuthActionSpec extends UnitSpecBase {
-  private val action    = new BtaAuthAction(mockAuthConnector, inject[BodyParsers.Default])
+  private val action    = new BtaAuthAction(mockAuthConnector, inject[BodyParsers.Default], new RegexZReferenceValidator)
   private val enrolment = Enrolment(disaEnrolment).withIdentifier(zReferenceIdentifier, testZref)
   private val request   = FakeRequest(GET, "/disa-account/client-details/business-tax-account/Z1234")
     .withHeaders("Authorization" -> "Bearer organisation-token")

@@ -16,8 +16,19 @@
 
 package uk.gov.hmrc.disaaccount.validators
 
-object ZReferenceValidator {
-  private val pattern = "^Z[0-9]{4}$".r
+import java.util.Locale
 
-  def isValid(zref: String): Boolean = pattern.matches(zref)
+trait ZReferenceValidator {
+  def isValid(zReference: String): Boolean
+  def normalise(zReference: String): Option[String]
+}
+
+final class RegexZReferenceValidator extends ZReferenceValidator {
+  private val pattern = "^Z([0-9]{4}|[0-9]{6})$".r
+
+  override def isValid(zReference: String): Boolean =
+    Option(zReference).exists(pattern.matches)
+
+  override def normalise(zReference: String): Option[String] =
+    Option(zReference).map(_.trim.toUpperCase(Locale.ROOT)).filter(isValid)
 }
