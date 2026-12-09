@@ -58,11 +58,13 @@ class ClientDetailsControllerISpec extends IntegrationSpecBase with LogCapturing
     )
 
   private def request(zref: String = testZref, credentials: Option[String] = Some(token)) = {
-    val call = ws.url(s"http://localhost:$port/disa-account/client-details/$zref").withRequestTimeout(10.seconds)
+    val call = ws
+      .url(s"http://localhost:$port/disa-account/client-details/agent-services/$zref")
+      .withRequestTimeout(10.seconds)
     await(credentials.fold(call)(value => call.withHttpHeaders("Authorization" -> value)).get())
   }
 
-  "GET /disa-account/client-details/:zref" should {
+  "GET /disa-account/client-details/agent-services/:zref" should {
     "return only the authoritative company name and FCA number, preserving leading zeroes" in {
       authorise()
       etmp(complete ++ Json.obj("organisationDetails" -> Json.obj("fcaNumber" -> "0012345")))
@@ -79,14 +81,17 @@ class ClientDetailsControllerISpec extends IntegrationSpecBase with LogCapturing
       )
     }
 
-    Seq("12345", "X1234", "z1234", "Z123", "Z12345", "Z1234567", "Z12345678", "Z12A4", "Z1234%20", "%20Z1234").foreach { zref =>
-      s"reject invalid identifier $zref without calling ETMP" in {
-        authorise()
-        val response = request(zref)
-        response.status shouldBe BAD_REQUEST
-        response.json   shouldBe Json.obj(errorMessageField -> "Invalid Z-Ref: expected Z followed by four or six digits")
-        verify(0, getRequestedFor(urlPathMatching("/etmp/.*")))
-      }
+    Seq("12345", "X1234", "z1234", "Z123", "Z12345", "Z1234567", "Z12345678", "Z12A4", "Z1234%20", "%20Z1234").foreach {
+      zref =>
+        s"reject invalid identifier $zref without calling ETMP" in {
+          authorise()
+          val response = request(zref)
+          response.status shouldBe BAD_REQUEST
+          response.json   shouldBe Json.obj(
+            errorMessageField -> "Invalid Z-Ref: expected Z followed by four or six digits"
+          )
+          verify(0, getRequestedFor(urlPathMatching("/etmp/.*")))
+        }
     }
 
     "return 404 for a confirmed missing client" in {
