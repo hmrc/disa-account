@@ -9,7 +9,7 @@ This is the backend service for managing accounts in Manage ISAs.
 
 `GET /disa-account/client-details/:zref` requires an internal-auth service credential with
 resource type `disa-account`, location `client-details`, action `READ`.
-Z-Refs must match `^Z[0-9]{4}$`.
+Z-Refs must match `^Z([0-9]{4}|[0-9]{6})$`.
 
 ```json
 {
@@ -22,7 +22,7 @@ Application-generated errors use JSON with a `message` field:
 
 | Status | Context | Message |
 | --- | --- | --- |
-| 400 | The Z-Ref fails format validation. | `Invalid Z-Ref: expected Z followed by four digits` |
+| 400 | The Z-Ref fails format validation. | `Invalid Z-Ref: expected Z followed by four or six digits` |
 | 404 | ETMP confirms that no matching client exists. | `Client not found in ETMP` |
 | 500 | The matching client is missing a business name or FCA number. | `Required client details are missing` |
 | 500 | The ETMP lookup fails, times out or returns an invalid response. | `Error retrieving client details from ETMP` |
@@ -33,7 +33,7 @@ Internal-auth supplies its standard authentication/permission failure responses 
 
 `GET /disa-account/client-details/business-tax-account/:zReference` requires the user's
 bearer token, `Organisation` affinity and an active `HMRC-DISA-ORG` enrolment with a
-`ZREF` identifier matching the path. Z-references must match `^Z[0-9]{4}$`.
+`ZREF` identifier matching the path. Z-references must match `^Z([0-9]{4}|[0-9]{6})$`.
 
 Returns `200 OK` with client details through dedicated response objects.
 Errors use JSON with `code` and `message` fields:
@@ -61,7 +61,7 @@ frontend user's bearer token. Both require the `Agent` affinity group and an act
 `HMRC-AS-AGENT` enrolment. The session ID is obtained from the authenticated user's
 `mdtpInformation` in Auth. Callers do not supply a session ID in the path or a header.
 
-PUT accepts the following JSON, validates the Z-Ref using `^Z[0-9]{4}$`, checks access with Auth,
+PUT accepts the following JSON, validates the Z-Ref using `^Z([0-9]{4}|[0-9]{6})$`, checks access with Auth,
 and returns `204 No Content`:
 
 ```json

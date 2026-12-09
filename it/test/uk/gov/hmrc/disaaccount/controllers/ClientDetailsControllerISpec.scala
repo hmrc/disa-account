@@ -79,12 +79,12 @@ class ClientDetailsControllerISpec extends IntegrationSpecBase with LogCapturing
       )
     }
 
-    Seq("12345", "X1234", "z1234", "Z123", "Z12345", "Z12A4", "Z1234%20", "%20Z1234").foreach { zref =>
+    Seq("12345", "X1234", "z1234", "Z123", "Z12345", "Z1234567", "Z12345678", "Z12A4", "Z1234%20", "%20Z1234").foreach { zref =>
       s"reject invalid identifier $zref without calling ETMP" in {
         authorise()
         val response = request(zref)
         response.status shouldBe BAD_REQUEST
-        response.json   shouldBe Json.obj(errorMessageField -> "Invalid Z-Ref: expected Z followed by four digits")
+        response.json   shouldBe Json.obj(errorMessageField -> "Invalid Z-Ref: expected Z followed by four or six digits")
         verify(0, getRequestedFor(urlPathMatching("/etmp/.*")))
       }
     }

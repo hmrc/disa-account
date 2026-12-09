@@ -32,7 +32,11 @@ import javax.inject.Inject
 import scala.concurrent.{ExecutionContext, Future}
 import scala.util.control.NonFatal
 
-class BtaAuthAction @Inject() (authConnector: AuthConnector, bodyParser: BodyParsers.Default)(implicit
+class BtaAuthAction @Inject() (
+  authConnector: AuthConnector,
+  bodyParser: BodyParsers.Default,
+  zReferenceValidator: ZReferenceValidator
+)(implicit
   ec: ExecutionContext
 ) extends Logging {
 
@@ -45,7 +49,7 @@ class BtaAuthAction @Inject() (authConnector: AuthConnector, bodyParser: BodyPar
 
       authorise(AffinityGroup.Organisation, enrolmentCheck = false).flatMap {
         case Left(result)                                         => Future.successful(result)
-        case Right(_) if !ZReferenceValidator.isValid(zReference) =>
+        case Right(_) if !zReferenceValidator.isValid(zReference) =>
           Future.successful(
             Results.BadRequest(Json.toJson(ErrorResponse(invalidZReferenceFormatCode, invalidZReferenceFormatMessage)))
           )

@@ -28,7 +28,10 @@ import scala.concurrent.{ExecutionContext, Future}
 
 trait AgentPreferencesSetAction extends ActionRefiner[AgentRequest, AgentPreferencesRequest]
 
-class AgentPreferencesSetActionImpl @Inject() (authoriser: AgentDelegatedEnrolmentAuthoriser)(implicit
+class AgentPreferencesSetActionImpl @Inject() (
+  authoriser: AgentDelegatedEnrolmentAuthoriser,
+  zReferenceValidator: ZReferenceValidator
+)(implicit
   val executionContext: ExecutionContext
 ) extends AgentPreferencesSetAction
     with Logging {
@@ -38,7 +41,7 @@ class AgentPreferencesSetActionImpl @Inject() (authoriser: AgentDelegatedEnrolme
       case body: JsValue => body.asOpt[AgentPreferences].map(_.zReference)
       case _             => None
     }
-    zReference.filter(ZReferenceValidator.isValid) match {
+    zReference.filter(zReferenceValidator.isValid) match {
       case Some(value) =>
         logger.debug(
           s"[AgentPreferencesSetAction][refine] Valid preference submitted for session ID [${request.sessionId}]"
