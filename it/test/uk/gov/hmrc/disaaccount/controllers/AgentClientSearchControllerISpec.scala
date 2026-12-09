@@ -54,14 +54,17 @@ class AgentClientSearchControllerISpec extends IntegrationSpecBase {
       aResponse().withStatus(UNAUTHORIZED).withHeader("WWW-Authenticate", s"""MDTP detail="$reason"""")
     )
 
-  private def stubRegistration(): Unit =
+  private def stubRegistration(
+    companyName: Option[String] = Some("Example ISA Manager Ltd"),
+    reference: String = testZref
+  ): Unit =
     stubFor(
-      get(urlEqualTo(etmpUrl)).willReturn(
+      get(urlEqualTo(s"/etmp/registration/$reference")).willReturn(
         okJson(
           Json
             .obj(
               "groupId"              -> "test-org-group",
-              "businessVerification" -> Json.obj("companyName" -> "Example ISA Manager Ltd", "ctUtr" -> "1234567890"),
+              "businessVerification" -> Json.obj("companyName" -> companyName, "ctUtr" -> "1234567890"),
               "organisationDetails"  -> Json.obj("tradingName" -> "Example Trading")
             )
             .toString()
@@ -106,14 +109,45 @@ class AgentClientSearchControllerISpec extends IntegrationSpecBase {
       verify(1, postRequestedFor(urlEqualTo(authUrl)).withRequestBody(equalToJson(delegatedPredicate)))
     }
 
-    "return only the trading name when Auth denies delegation" in {
+    "look up and check delegation for a six-digit reference" in {
+      val reference = "Z012345"
+      stubAgent()
+      stubRegistration(reference = reference)
+      stubAuth(delegatedPredicate.replace(testZref, reference), okJson("{}"))
+
+      val response = search(reference)
+      response.status shouldBe OK
+      response.json   shouldBe Json.obj("outcome" -> "matched", "companyName" -> "Example ISA Manager Ltd")
+    }
+
+    "return only the company name when Auth denies delegation" in {
       stubAgent()
       stubRegistration()
       rejectAuth(delegatedPredicate, "InsufficientEnrolments")
 
       val response = search()
       response.status shouldBe OK
-      response.json   shouldBe Json.obj("outcome" -> "notAuthorised", "tradingName" -> "Example Trading")
+      response.json   shouldBe Json.obj("outcome" -> "notAuthorised", "companyName" -> "Example ISA Manager Ltd")
+    }
+
+    "return a lookup error when a delegated client has a trading name but no company name" in {
+      stubAgent()
+      stubRegistration(companyName = None)
+      stubAuth(delegatedPredicate, okJson("{}"))
+
+      val response = search()
+      response.status shouldBe INTERNAL_SERVER_ERROR
+      response.json   shouldBe Json.obj("code" -> internalServerErrorCode, "message" -> internalServerErrorMessage)
+    }
+
+    "return a generic denial when the company name is missing" in {
+      stubAgent()
+      stubRegistration(companyName = None)
+      rejectAuth(delegatedPredicate, "InsufficientEnrolments")
+
+      val response = search()
+      response.status shouldBe OK
+      response.json   shouldBe Json.obj("outcome" -> "notAuthorised")
     }
 
     "return a generic not-enrolled outcome for an ETMP 404" in {

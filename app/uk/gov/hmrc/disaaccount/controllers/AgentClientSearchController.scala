@@ -34,13 +34,14 @@ class AgentClientSearchController @Inject() (
   cc: ControllerComponents,
   agentAuth: AgentAuthAction,
   delegatedAuth: AgentDelegatedEnrolmentAuthoriser,
-  etmp: EtmpConnector
+  etmp: EtmpConnector,
+  validator: ZReferenceValidator
 )(implicit ec: ExecutionContext)
     extends BackendController(cc)
     with Logging {
 
   def search(zReference: String): Action[AnyContent] = agentAuth.async { implicit request =>
-    if (!ZReferenceValidator.isValid(zReference))
+    if (!validator.isValid(zReference))
       Future.successful(
         BadRequest(Json.toJson(ErrorResponse(invalidZReferenceFormatCode, invalidZReferenceFormatMessage)))
       )
@@ -58,19 +59,18 @@ class AgentClientSearchController @Inject() (
             logger.error(s"Agent client registration lookup failed with status ${error.statusCode}")
             Future.successful(lookupError)
           case Right(details)                                         =>
-            val tradingName = details.organisationDetails.flatMap(_.tradingName).map(_.trim).filter(_.nonEmpty)
+            val companyName = details.businessVerification.flatMap(_.companyName).map(_.trim).filter(_.nonEmpty)
 
             delegatedAuth.authorise(request, zReference).map {
               case Some(denial) if denial.header.status == FORBIDDEN =>
                 val outcome = Json.obj("outcome" -> "notAuthorised")
-                Ok(tradingName.fold(outcome)(name => outcome ++ Json.obj("tradingName" -> name)))
+                Ok(companyName.fold(outcome)(name => outcome ++ Json.obj("companyName" -> name)))
               case Some(rejection)                                   => rejection
               case None                                              =>
-                val companyName = details.businessVerification.flatMap(_.companyName).map(_.trim).filter(_.nonEmpty)
-                companyName.orElse(tradingName) match {
+                companyName match {
                   case Some(name) => Ok(Json.obj("outcome" -> "matched", "companyName" -> name))
                   case None       =>
-                    logger.error("ETMP returned agent client registration details without a name")
+                    logger.error("ETMP returned agent client registration details without a company name")
                     lookupError
                 }
             }
