@@ -8,3 +8,5 @@ GET     /client-details/business-tax-account/:zReference  uk.gov.hmrc.disaaccoun
 
 GET     /agents/preferences    uk.gov.hmrc.disaaccount.controllers.AgentPreferencesController.getAgentPreferences()
 PUT     /agents/preferences    uk.gov.hmrc.disaaccount.controllers.AgentPreferencesController.setAgentPreferences()
+
+GET     /agents/clients/:zReference  uk.gov.hmrc.disaaccount.controllers.AgentClientSearchController.search(zReference: String)
