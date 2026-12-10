@@ -54,6 +54,31 @@ Errors use JSON with `code` and `message` fields:
 
 Bruno requests: [BtaClientDetails](bruno/BtaClientDetails).
 
+### Agent client search
+
+`GET /disa-account/agents/clients/:zReference` requires the frontend user's bearer token,
+`Agent` affinity, an `HMRC-AS-AGENT` enrolment and a usable Auth session ID.
+
+The endpoint looks up registration details in ETMP. When a registration exists, it checks
+access through Auth using `HMRC-DISA-ORG`, identifier `ZREF` and delegated rule `disa-auth`.
+
+| `200 OK` outcome | Context | Additional fields |
+| --- | --- | --- |
+| `matched` | The registration exists, has a company name and Auth grants delegated access. | `companyName` |
+| `notAuthorised` | The registration exists and Auth denies delegated access. | `companyName` when available |
+| `notEnrolled` | ETMP returns HTTP 404 for the registration lookup. | |
+
+The following failures return JSON with `code` and `message` fields. A missing, invalid
+or expired Auth session returns `401 Unauthorized` with an empty body.
+
+| Status | Code | Context |
+| --- | --- | --- |
+| 400 | `INVALID_ZREFERENCE_FORMAT` | The reference fails format validation. |
+| 403 | `USER_IS_NOT_AN_AGENT` | The user lacks Agent affinity or the Agent Services enrolment. |
+| 403 | `SESSION_ID_NOT_AVAILABLE` | Auth does not provide a usable session ID. |
+| 503 | `SERVICE_UNAVAILABLE` | ETMP returns 503 after retries. |
+| 500 | `INTERNAL_SERVER_ERROR` | The lookup fails, or a delegated client's registration has no usable company name. |
+
 ### Agent preferences
 
 `GET /disa-account/agents/preferences` and `PUT /disa-account/agents/preferences` require the
