@@ -62,7 +62,7 @@ class ClientDetailsController @Inject() (
       }
   }
 
-  def get(zref: String): Action[AnyContent] = auth.authorizedAction(readPermission).async { implicit request =>
+  def asa(zref: String): Action[AnyContent] = auth.authorizedAction(readPermission).async { implicit request =>
     if (!zReferenceValidator.isValid(zref))
       Future.successful(BadRequest(Json.obj(errorMessageField -> ClientDetailsErrors.invalidZRef)))
     else
@@ -77,18 +77,18 @@ class ClientDetailsController @Inject() (
               case _                                     =>
                 val missing = Seq("businessName" -> name, "fcaNumber" -> fca).collect { case (field, None) => field }
                 logger.error(
-                  s"[ClientDetailsController][get] Incomplete ETMP client details; missing fields: ${missing.mkString(", ")}"
+                  s"[ClientDetailsController][asa] Incomplete ETMP client details; missing fields: ${missing.mkString(", ")}"
                 )
                 InternalServerError(Json.obj(errorMessageField -> ClientDetailsErrors.missingClientDetails))
             }
           case Left(error) if error.statusCode == NOT_FOUND =>
             NotFound(Json.obj(errorMessageField -> ClientDetailsErrors.clientNotFound))
           case Left(error)                                  =>
-            logger.error(s"[ClientDetailsController][get] ETMP lookup failed; status: ${error.statusCode}")
+            logger.error(s"[ClientDetailsController][asa] ETMP lookup failed; status: ${error.statusCode}")
             InternalServerError(Json.obj(errorMessageField -> ClientDetailsErrors.lookupFailed))
         }
         .recover { case NonFatal(error) =>
-          logger.error(s"[ClientDetailsController][get] ETMP lookup failed; exception: ${error.getClass.getSimpleName}")
+          logger.error(s"[ClientDetailsController][asa] ETMP lookup failed; exception: ${error.getClass.getSimpleName}")
           InternalServerError(Json.obj(errorMessageField -> ClientDetailsErrors.lookupFailed))
         }
   }

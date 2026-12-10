@@ -7,7 +7,7 @@ This is the backend service for managing accounts in Manage ISAs.
 
 ### Agent Services client-details lookup
 
-`GET /disa-account/client-details/:zref` requires an internal-auth service credential with
+`GET /disa-account/client-details/agent-services/:zref` requires an internal-auth service credential with
 resource type `disa-account`, location `client-details`, action `READ`.
 Z-Refs must match `^Z([0-9]{4}|[0-9]{6})$`.
 
